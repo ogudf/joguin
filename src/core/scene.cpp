@@ -231,6 +231,7 @@ const Frame& Scene::build(const Game& g, const Camera& cam, float dt, int width,
         add(cube, M4::translate(eye + fwd * 16 + V3(x, y - 2, z)) * M4::scale({0.015f, 0.55f, 0.015f}), false, true);
     }
     drawHud(g);
+    if (touch.show && !(menu && menu->open)) drawTouch(g);
     if (menu && menu->open) drawMenu(*menu);
     return out;
 }
@@ -434,6 +435,28 @@ void Scene::drawHud(const Game& g) {
 
 }
 
+void Scene::circle(float cx, float cy, float r, V3 c, float alpha) {
+    float step = std::max(2.0f, r / 12);
+    for (float y = -r; y < r; y += step) {
+        float mid = y + step / 2, half = std::sqrt(std::max(0.0f, r * r - mid * mid));
+        rect(cx - half, cy + y, half * 2, step, c.x, c.y, c.z, alpha);
+    }
+}
+
+void Scene::drawTouch(const Game& g) {
+    float u = touchUnit(H);
+    for (const TouchButton& b : touchButtons(g, W, H)) {
+        circle(b.x, b.y, b.r, {0.05f, 0.08f, 0.15f}, 0.55f);
+        float size = b.r / 9;
+        text(b.x - textWidth(b.label, size) / 2 + size / 2, b.y - 3.5f * size, size, b.label, {1, 1, 1});
+    }
+    if (g.state == State::Playing && g.onFoot) {
+        TouchStick s = touchStick(H);
+        circle(s.x, s.y, s.r, {0.05f, 0.08f, 0.15f}, 0.4f);
+        circle(s.x + touch.stickX * s.r, s.y + touch.stickY * s.r, 18 * u, {0.85f, 0.9f, 1}, 0.7f);
+    }
+}
+
 void Scene::drawMenu(const Menu& m) {
     float u = std::max(1.0f, H / 360.0f);
     V3 yellow(1, 0.85f, 0.3f), green(0.45f, 1, 0.55f);
@@ -448,6 +471,7 @@ void Scene::drawMenu(const Menu& m) {
             text(W * 0.5f - 200 * u, H * 0.22f + i * 15 * u, u, rows[i].first, yellow);
             text(W * 0.5f - 85 * u, H * 0.22f + i * 15 * u, u, tr(rows[i].second), {1, 1, 1});
         }
+        centered(H * 0.84f, u, tr(S_C_PAD), {0.75f, 0.78f, 0.82f});
         centered(H * 0.9f, u, tr(S_C_BACK), green);
         return;
     }

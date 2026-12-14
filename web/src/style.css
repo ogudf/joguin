@@ -1,3 +1,13 @@
 html, body { margin: 0; height: 100%; background: #070a14; }
 body { display: flex; align-items: center; justify-content: center; }
 canvas { width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; outline: none; }
+#rotate { display: none; }
+/* em telas de toque o jogo ocupa tudo, sem rolagem nem zoom */
+@media (pointer: coarse) {
+  html, body { overflow: hidden; overscroll-behavior: none; }
+  canvas { width: 100vw; height: 100dvh; aspect-ratio: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #rotate { display: flex; position: fixed; inset: 0; align-items: center; justify-content: center;
+            padding: 2em; text-align: center; background: #070a14; color: #fd5; font: 20px sans-serif; }
+}

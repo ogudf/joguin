@@ -1,7 +1,7 @@
 // Cena: transforma o estado do jogo em um quadro (câmera, objetos e painel).
 #pragma once
 #include <map>
-#include "game.h"
+#include "touch.h"
 #include "../gfx/gfx.h"
 
 struct Camera {
@@ -23,6 +23,7 @@ public:
     Scene(World& w, uint64_t seed, Gfx& gfx);
     ~Scene();
     Scene(const Scene&) = delete;
+    TouchView touch;
     const Frame& build(const Game& g, const Camera& cam, float dt, int width, int height, const Menu* menu = nullptr);
 
 private:
@@ -50,4 +51,6 @@ private:
     void centered(float y, float size, const std::string& s, V3 color);
     void drawHud(const Game& g);
     void drawMenu(const Menu& m);
+    void circle(float cx, float cy, float r, V3 color, float alpha);
+    void drawTouch(const Game& g);
 };

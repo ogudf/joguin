@@ -80,6 +80,29 @@ C: câmera. Arrastar o mouse: girar. Roda: zoom. M: som.
 **ESC (ou P)** abre o menu: continuar, ver os comandos, reiniciar no mesmo mapa,
 gerar um mapa novo ou sair.
 
+## Controle de videogame
+
+| Botão | No trem | A pé |
+|---|---|---|
+| RB ou RT / LB | mais tração / mais freio | |
+| LT (segurar) | freio de emergência | |
+| A | portas | gritar, cortar, consertar |
+| B (segurar) | buzina | |
+| X | descer (parado) | subir |
+| Y | câmera | câmera |
+| Back | ré | |
+| Direcional ← ↑ → | respostas 1, 2 e 3 | respostas |
+| Analógicos | direito: câmera | esquerdo: andar; direito: câmera |
+| Start | menu | menu |
+
+No título, o direcional escolhe o modo, Y troca o idioma e A começa.
+
+## Celular (versão web)
+
+Abra o site com o aparelho deitado. Os botões aparecem no primeiro toque: `+` e `-`
+(tração e freio), `!!` (emergência), `H`, `F`, `E`, `R`, `C`, `=` (menu) e 1 2 3 para
+responder. A pé há uma alavanca à esquerda. Arraste o dedo na tela para girar a câmera.
+
 ## Modos
 
 Escolha na tela inicial com W/S ou 1 a 4. Todos têm 4 vidas. L troca o idioma (também

@@ -8,6 +8,7 @@
 EM_ASYNC_JS(void, nextFrame, (), { await new Promise(requestAnimationFrame); });
 #endif
 #include "audio.h"
+#include "controls.h"
 #include "../core/bot.h"
 #include "../core/scene.h"
 
@@ -104,6 +105,19 @@ static int selfTest(uint64_t base, int runs) {
         }
         check(g.served >= 3 && g.professorVisits == 0, "professor só acima de 70%");
     }
+    {  // botões de toque não podem se sobrepor, em qualquer situação
+        Session s(mix64(base + 400));
+        Game& g = *s.game;
+        g.state = State::Playing;
+        g.question.active = true;
+        for (int foot = 0; foot < 2; foot++) {
+            g.onFoot = foot;
+            auto b = touchButtons(g, 1280, 720);
+            for (size_t i = 0; i < b.size(); i++)
+                for (size_t j = i + 1; j < b.size(); j++)
+                    check(std::hypot(b[i].x - b[j].x, b[i].y - b[j].y) >= b[i].r + b[j].r, "botões de toque sobrepostos");
+        }
+    }
     // Mesma seed gera o mesmo mundo; seeds diferentes, mundos diferentes.
     World a(base), b(base), c(base + 1);
     check(a.buildChunk(3).size() == b.buildChunk(3).size() && a.station(5).name == b.station(5).name, "determinismo");
@@ -146,6 +160,11 @@ static int shots(uint64_t seed, const std::string& dir, Gfx& gfx) {
     shot("1-titulo");
     run(12);
     shot("2-viagem");
+    scene.touch.show = true;
+    shot("toque-trem");
+    g.onFoot = true; g.footS = g.front - 9; g.footD = -3; scene.touch.stickY = -0.8f;
+    shot("toque-a-pe");
+    g.onFoot = false; scene.touch = TouchView();
     until([&] { return g.doorsOpen; });
     run(1.2f);
     shot("3-estacao");
@@ -215,7 +234,8 @@ int main(int argc, char** argv) {
     if (!fixed) seed = secureSeed();
     if (test) return selfTest(seed, 30);
 
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");  // o toque é tratado em controls.h
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
@@ -264,6 +284,8 @@ int main(int argc, char** argv) {
         else if (menu.sel == 4) language = Lang((language + 1) % LANG_COUNT);
         else running = false;
     };
+    Controls controls;
+    Controls::Host host{win, menu, cam, pending, openMenu, choose};
     Uint64 last = SDL_GetPerformanceCounter();
     float acc = 0;
 
@@ -274,6 +296,7 @@ int main(int argc, char** argv) {
             if (e.type == SDL_EVENT_QUIT) running = false;
             if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST && g.state == State::Playing && !demo && !menu.open)
                 openMenu();
+            if (controls.handle(e, g, host)) continue;
             if (menu.open) {
                 // item sob o mouse
                 if ((e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) && !menu.help) {
@@ -360,12 +383,15 @@ int main(int argc, char** argv) {
                 in.emergency = k[SDL_SCANCODE_SPACE];
                 in.horn = k[SDL_SCANCODE_H];
             }
+            controls.apply(in, g, cam, STEP);
             if (demo) in = botInput(g);
             g.update(in, STEP);
             pending = Input();
             acc -= STEP;
         }
         audio->update(g, menu.open);
+        if (menu.open) controls.release();
+        scene->touch = controls.view;
         int w, h;
         SDL_GetWindowSizeInPixels(win, &w, &h);
         gfx->render(scene->build(g, cam, menu.open ? 0 : dt, std::max(1, w), std::max(1, h), &menu));
@@ -376,6 +402,7 @@ int main(int argc, char** argv) {
 #ifdef __EMSCRIPTEN__
     EM_ASM({ location.reload(); });  // "sair" volta ao começo, com mundo novo
 #endif
+    controls.close();
     audio.reset();
     scene.reset();
     gfx.reset();

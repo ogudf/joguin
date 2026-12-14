@@ -112,6 +112,7 @@ enum Lang { PT, EN, ES, LANG_COUNT };
  X(M_QUIT, "Sair do jogo", "Quit game", "Salir del juego") \
  X(M_KEYS, "W/S ou mouse: escolher     ENTER: confirmar     ESC: voltar", "W/S or mouse: choose     ENTER: confirm     ESC: back", "W/S o ratón: elegir     ENTER: confirmar     ESC: volver") \
  X(C_TITLE, "COMANDOS", "CONTROLS", "CONTROLES") \
+ X(C_PAD, "Controle: RB/LB tração e freio, LT emergência, A portas/ação, X descer, B buzina, START menu", "Gamepad: RB/LB power and brake, LT emergency, A doors/action, X get off, B horn, START menu", "Mando: RB/LB tracción y freno, LT emergencia, A puertas/acción, X bajar, B bocina, START menú") \
  X(C_BACK, "ESC ou ENTER: voltar", "ESC or ENTER: back", "ESC o ENTER: volver") \
  X(C_POWER, "mais tração / mais freio", "more power / more brake", "más tracción / más freno") \
  X(C_EMERG, "freio de emergência", "emergency brake", "freno de emergencia") \
