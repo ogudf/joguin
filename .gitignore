@@ -19,3 +19,7 @@ compile_commands.json
 
 # dependências baixadas
 /deps/
+
+# web
+/web/node_modules/
+/web/src/wasm/

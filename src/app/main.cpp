@@ -2,6 +2,11 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <memory>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+// Devolve o controle ao navegador até o próximo quadro (requer -sASYNCIFY).
+EM_ASYNC_JS(void, nextFrame, (), { await new Promise(requestAnimationFrame); });
+#endif
 #include "audio.h"
 #include "../core/bot.h"
 #include "../core/scene.h"
@@ -364,7 +369,13 @@ int main(int argc, char** argv) {
         int w, h;
         SDL_GetWindowSizeInPixels(win, &w, &h);
         gfx->render(scene->build(g, cam, menu.open ? 0 : dt, std::max(1, w), std::max(1, h), &menu));
+#ifdef __EMSCRIPTEN__
+        nextFrame();
+#endif
     }
+#ifdef __EMSCRIPTEN__
+    EM_ASM({ location.reload(); });  // "sair" volta ao começo, com mundo novo
+#endif
     audio.reset();
     scene.reset();
     gfx.reset();

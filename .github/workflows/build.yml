@@ -1,0 +1,72 @@
+name: build
+
+# Roda somente quando uma release é publicada e anexa os pacotes a ela.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: archlinux:latest   # tem SDL3 e glslc atualizados
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel git sdl3 shaderc
+      - uses: actions/checkout@v4
+      - run: make -j"$(nproc)"
+      - run: make test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trilhos-linux
+          path: trilhos
+
+  windows:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel git curl mingw-w64-gcc shaderc
+      - uses: actions/checkout@v4
+      - run: make -j"$(nproc)" windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trilhos-windows
+          path: build/windows/dist/
+
+  web:
+    runs-on: ubuntu-latest
+    container: emscripten/emsdk:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trilhos-web
+          path: build/web/
+
+  publish:
+    needs: [linux, windows, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # só este job pode anexar arquivos à release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Empacotar
+        run: |
+          chmod +x dist/trilhos-linux/trilhos
+          tar -czf "trilhos-$TAG-linux-x86_64.tar.gz" -C dist/trilhos-linux .
+          (cd dist/trilhos-windows && zip -r "../../trilhos-$TAG-windows-x86_64.zip" .)
+          (cd dist/trilhos-web && zip -r "../../trilhos-$TAG-web.zip" .)
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+      - name: Anexar à release
+        run: gh release upload "$TAG" trilhos-"$TAG"-* --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}

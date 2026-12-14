@@ -1,7 +1,49 @@
-// Backend OpenGL 3.3 (Linux e Windows).
+// Backend OpenGL 3.3 (Linux e Windows) e WebGL 2 (navegador, via Emscripten).
+#ifdef __EMSCRIPTEN__
+#include <GLES3/gl3.h>
+#else
 #include <SDL3/SDL_opengl.h>
+#endif
 #include "gfx.h"
 #include "glsl_embed.h"
+
+#ifdef __EMSCRIPTEN__
+// No navegador as funções do WebGL são ligadas diretamente.
+static bool loadGl() { return true; }
+#define GLSL_HEADER "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\n"
+#define p_glCreateProgram glCreateProgram
+#define p_glCreateShader glCreateShader
+#define p_glShaderSource glShaderSource
+#define p_glCompileShader glCompileShader
+#define p_glGetShaderiv glGetShaderiv
+#define p_glGetShaderInfoLog glGetShaderInfoLog
+#define p_glAttachShader glAttachShader
+#define p_glDeleteShader glDeleteShader
+#define p_glLinkProgram glLinkProgram
+#define p_glGetProgramiv glGetProgramiv
+#define p_glUseProgram glUseProgram
+#define p_glGenVertexArrays glGenVertexArrays
+#define p_glBindVertexArray glBindVertexArray
+#define p_glDeleteVertexArrays glDeleteVertexArrays
+#define p_glGenBuffers glGenBuffers
+#define p_glBindBuffer glBindBuffer
+#define p_glBufferData glBufferData
+#define p_glDeleteBuffers glDeleteBuffers
+#define p_glEnableVertexAttribArray glEnableVertexAttribArray
+#define p_glVertexAttribPointer glVertexAttribPointer
+#define p_glGenFramebuffers glGenFramebuffers
+#define p_glBindFramebuffer glBindFramebuffer
+#define p_glFramebufferTexture2D glFramebufferTexture2D
+#define p_glDeleteFramebuffers glDeleteFramebuffers
+#define p_glGenRenderbuffers glGenRenderbuffers
+#define p_glBindRenderbuffer glBindRenderbuffer
+#define p_glRenderbufferStorage glRenderbufferStorage
+#define p_glFramebufferRenderbuffer glFramebufferRenderbuffer
+#define p_glGetUniformBlockIndex glGetUniformBlockIndex
+#define p_glUniformBlockBinding glUniformBlockBinding
+#define p_glBindBufferBase glBindBufferBase
+#else
+#define GLSL_HEADER "#version 330 core\n"
 
 // Todas as funções são carregadas pela SDL: não é preciso ligar com libGL/opengl32.
 #define GL1(X) X(glClear) X(glViewport) X(glEnable) X(glDisable) X(glDrawArrays) X(glBindTexture) X(glGenTextures) \
@@ -48,6 +90,7 @@ static bool loadGl() {
     GL2(LOAD2)
     return ok;
 }
+#endif
 
 namespace {
 
@@ -58,7 +101,7 @@ unsigned compile(const char* vs, const char* fs) {
     const char* body[2] = {vs, fs};
     for (int i = 0; i < 2; i++) {
         unsigned s = p_glCreateShader(i ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER);
-        const char* src[2] = {"#version 330 core\n", body[i]};
+        const char* src[2] = {GLSL_HEADER, body[i]};
         p_glShaderSource(s, 2, src, nullptr);
         p_glCompileShader(s);
         int ok;
@@ -99,7 +142,7 @@ struct GlGfx : Gfx {
         p_glGenBuffers(4, ubo);
         glGenTextures(1, &shadowTex);
         glBindTexture(GL_TEXTURE_2D, shadowTex);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, SHADOW, SHADOW, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, SHADOW, SHADOW, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
@@ -108,7 +151,12 @@ struct GlGfx : Gfx {
         p_glGenFramebuffers(1, &shadowFbo);
         p_glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo);
         p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, shadowTex, 0);
+#ifdef __EMSCRIPTEN__
+        const GLenum none = GL_NONE;
+        glDrawBuffers(1, &none);
+#else
         glDrawBuffer(GL_NONE);
+#endif
         glReadBuffer(GL_NONE);
         p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
         p_glGenVertexArrays(1, &skyVao);
@@ -236,9 +284,15 @@ struct GlGfx : Gfx {
 }  // namespace
 
 std::unique_ptr<Gfx> createGlGfx(const char* title, int w, int h, bool hidden) {
+#ifdef __EMSCRIPTEN__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);  // OpenGL ES 3 = WebGL 2
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (hidden ? SDL_WINDOW_HIDDEN : 0);
     auto g = std::make_unique<GlGfx>();
@@ -252,7 +306,9 @@ std::unique_ptr<Gfx> createGlGfx(const char* title, int w, int h, bool hidden) {
         g->window = nullptr;
     }
     if (!g->ctx || !loadGl()) return nullptr;
-    SDL_GL_SetSwapInterval(1);
+#ifndef __EMSCRIPTEN__
+    SDL_GL_SetSwapInterval(1);  // no navegador quem dita o ritmo é o requestAnimationFrame
+#endif
     g->init();
     return g;
 }

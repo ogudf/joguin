@@ -30,6 +30,20 @@ para `deps/`.
 
     make windows           # gera build/windows/dist/trilhos.exe e SDL3.dll
 
+## Versão para navegador (WebAssembly + WebGL 2)
+
+Usa o mesmo núcleo e o mesmo backend OpenGL. Precisa do Emscripten
+(`sudo pacman -S emscripten`) e do Node.js. O `em++` compila o C++ e o Vite serve e
+empacota a página.
+
+    make serve    # servidor de desenvolvimento (o endereço aparece no terminal)
+    make web      # site pronto em build/web
+
+## Releases
+
+Ao publicar uma release no GitHub, o workflow `.github/workflows/build.yml` compila
+para Linux, Windows e web e anexa os pacotes a ela.
+
 ## Renderizadores
 
 Escolha com `--renderer`; o padrão (`auto`) tenta o nativo do sistema e, se não der,
