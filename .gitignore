@@ -1,0 +1,21 @@
+# compilação
+/build/
+/trilhos
+*.o
+*.d
+
+# depuração e capturas
+/core
+/core.[0-9]*
+*.ppm
+*.log
+
+# editores
+.vscode/
+.idea/
+*.swp
+*~
+compile_commands.json
+
+# dependências baixadas
+/deps/
