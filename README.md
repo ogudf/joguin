@@ -43,6 +43,8 @@ empacota a página.
 
 Ao publicar uma release no GitHub, o workflow `.github/workflows/build.yml` compila
 para Linux, Windows e web e anexa os pacotes a ela.
+A versão web também é publicada no GitHub Pages: <https://ogudf.github.io/joguin/>
+(fica disponível depois da primeira release).
 
 ## Renderizadores
 
