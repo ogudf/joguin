@@ -103,6 +103,8 @@ void Game::updateTrain(const Input& in, float dt) {
     if (std::fabs(speed) <= b) speed = traction != 0 && std::fabs(traction) > brake ? speed : 0;
     else speed -= (speed > 0 ? b : -b);
     speed = clampf(speed, -6.0f, maxSpeed);
+    // marcha à frente com aceleração: a gravidade na subida não pode inverter o sentido (ré fantasma)
+    if (!reverseGear && !onFoot && notch > 0 && speed < 0) speed = 0;
     float old = front;
     front += speed * dt;
     front = std::max(front, world.station(0).s - 40);
