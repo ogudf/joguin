@@ -5,6 +5,7 @@ freia na hora certa, reage a imprevistos e desce do trem para espantar animais.
 São 4 vidas. Atenda 8 estações para concluir o turno. Textos em português, inglês
 e espanhol.
 
+
 Não há arquivos de arte, som ou mapa: cenário, linha, estações, nomes, maquinista,
 passageiros, animais, trem, clima, música e efeitos são gerados a partir de uma seed
 de 64 bits obtida do gerador seguro do sistema na inicialização. A única exceção é a
